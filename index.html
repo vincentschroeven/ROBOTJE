@@ -152,14 +152,14 @@ function setMute(m){muted=m;try{localStorage.setItem('robotje-mute',m?'1':'0')}c
 let shake=0,flash=0,flashCol='255,80,80',hitstop=0;
 function jolt(s,stop=0,fl=0,col){shake=Math.max(shake,s);hitstop=Math.max(hitstop,stop);if(fl){flash=fl;flashCol=col||'255,80,80'}}
 // ---------- highscores (Supabase, anders in deze browser) ----------
-const SUPABASE_URL='';   // bv. https://abcd1234.supabase.co
-const SUPABASE_KEY='';   // de publieke "anon"-sleutel van het project
+const SUPABASE_URL='https://pshweeuiivmbyqgolkab.supabase.co';
+const SUPABASE_KEY='sb_publishable_WKHuqTIfWMASP-rSWyMTjw_Ap-rGpJp';   // publieke sleutel, mag in de pagina staan
 const ONLINE=!!(SUPABASE_URL&&SUPABASE_KEY);
 let boards={score:[],race:[]},boardNote='';
 const readLocal=k=>{try{return JSON.parse(localStorage.getItem('robotje-hs-'+k)||'[]')}catch(e){return[]}};
 const writeLocal=(k,a)=>{try{localStorage.setItem('robotje-hs-'+k,JSON.stringify(a))}catch(e){}};
 function top10(rows,kind){const seen=new Set(),out=[];for(const r of rows.slice().sort((a,b)=>kind==='race'?a.value-b.value:b.value-a.value)){const k=String(r.name).trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(r);if(out.length===10)break}return out}
-async function api(path,opts={}){const r=await fetch(SUPABASE_URL+'/rest/v1/'+path,{...opts,headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal',...(opts.headers||{})}});if(!r.ok)throw new Error(r.status);return r.status===201||r.status===204?null:r.json()}
+async function api(path,opts={}){const r=await fetch(SUPABASE_URL+'/rest/v1/'+path,{...opts,headers:{apikey:SUPABASE_KEY,...(SUPABASE_KEY.startsWith('eyJ')?{Authorization:'Bearer '+SUPABASE_KEY}:{}),'Content-Type':'application/json',Prefer:'return=minimal',...(opts.headers||{})}});if(!r.ok)throw new Error(r.status);return r.status===201||r.status===204?null:r.json()}
 async function loadBoards(){
  if(ONLINE){try{const rows=await api('robotje_scores?select=name,kind,value&order=created_at.desc&limit=1000');boards.score=top10(rows.filter(r=>r.kind==='score'),'score');boards.race=top10(rows.filter(r=>r.kind==='race'),'race');boardNote='';renderBoards();return}
   catch(e){boardNote='De online scores zijn nu niet bereikbaar. Dit zijn de scores van deze browser.'}}
