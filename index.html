@@ -83,6 +83,8 @@ button:focus-visible{outline:4px solid #ffd84a;outline-offset:3px}
 .themes button[aria-pressed=true]{background:#2bb8e8;color:#fff}.card .ghost{background:#e9f3f8;color:#173247;box-shadow:0 4px 0 #b9cfdc}
 .err{color:#c0392b;font-weight:700;margin:0;min-height:1.4em}
 @media (display-mode:fullscreen),(display-mode:standalone){body{background:#0d1a26}.wrap{max-width:none;padding:0;min-height:100vh;display:grid;place-items:center}.game{width:min(100vw,calc((100vh - 60px)*1000/560));border-radius:0}.bar{justify-content:center;margin:8px 0}.help{display:none}}
+.menubtn{position:absolute;right:2.5%;top:calc(3% + clamp(46px,8vw,78px));width:clamp(36px,5vw,48px);height:clamp(36px,5vw,48px);border-radius:50%;border:3px solid #fff;background:rgba(29,61,92,.6);color:#fff;font:800 clamp(14px,2vw,18px) "Baloo 2",sans-serif;letter-spacing:-1px;cursor:pointer;padding:0}
+.game.titling .menubtn{display:none}
 .help{color:var(--mute);font-size:15px;margin:10px 2px 0}
 </style>
 </head>
@@ -95,7 +97,7 @@ button:focus-visible{outline:4px solid #ffd84a;outline-offset:3px}
       <div class="hud p2" id="hud1" hidden><div class="face"><canvas id="face1" width="72" height="72"></canvas></div>
       <div class="bars"><div class="hp"></div></div></div></div>
     <div class="score" id="score">000000</div>
-    <div class="lvl" id="lvl"></div><div class="pw" id="pw" hidden></div>
+    <div class="lvl" id="lvl"></div><button class="menubtn" id="menubtn" aria-label="Pauze en menu">II</button><div class="pw" id="pw" hidden></div>
     <div class="touch"><div><button id="tl">◀</button><button id="tr">▶</button></div><div><button id="tf">●</button><button id="tj">▲</button></div></div>
     <div class="over" id="over" hidden><div class="card"><h2 id="oh"></h2><p id="op"></p>
       <form class="save" id="saveForm" hidden><label for="nameIn" id="saveMsg">Zet je score op het scorebord:</label><div class="row"><input id="nameIn" maxlength="15" autocomplete="nickname" placeholder="Je naam" spellcheck="false"><button id="saveBtn" type="submit">Opslaan</button></div></form>
@@ -117,7 +119,7 @@ button:focus-visible{outline:4px solid #ffd84a;outline-offset:3px}
     </div>
   </div>
   <div class="bar"><button id="snd" aria-pressed="true">Geluid aan</button><button id="fs">Volledig scherm</button><button id="own">Eigen level spelen</button><button id="hsbtn">Scorebord</button></div>
-  <p class="help"><b>Alleen:</b> pijltjes of A/D lopen · spatie, W of pijl omhoog springen · F, K of Shift schieten. <b>Met twee:</b> P1 (blauw) = A/D, W of spatie, F · P2 (roze) = pijltjes, pijl omhoog, Enter of L · controller 1 is P1, controller 2 is P2 (A/B springen, X/Y/R schieten). M = geluid aan/uit. <b>Power-ups:</b> groene batterij = extra energie · gouden robotmuntje (of 50 stenen) = extra leven · groene vlag = checkpoint · oranje bol = drievoudig schot · paarse veer = superhoge sprong.</p>
+  <p class="help"><b>Alleen:</b> pijltjes of A/D lopen · spatie, W of pijl omhoog springen · F, K of Shift schieten. <b>Met twee:</b> P1 (blauw) = A/D, W of spatie, F · P2 (roze) = pijltjes, pijl omhoog, Enter of L · controller 1 is P1, controller 2 is P2 (A/B springen, X/Y/R schieten). M = geluid aan/uit · Esc, P of + op de controller = pauze en menu. <b>Power-ups:</b> groene batterij = extra energie · gouden robotmuntje (of 50 stenen) = extra leven · groene vlag = checkpoint · oranje bol = drievoudig schot · paarse veer = superhoge sprong.</p>
   <p class="help" id="padmsg" role="status"></p>
 </div>
 <script>
@@ -283,7 +285,7 @@ function loadLevel(n,keep){cur=n;build(n);
 // ---------- input ----------
 function readPads(){const out=[];let list=[];try{list=navigator.getGamepads?[...navigator.getGamepads()]:[]}catch(e){}
  for(const gp of list){if(!gp||!gp.connected)continue;const b=i=>gp.buttons[i]&&gp.buttons[i].pressed,ax=gp.axes[0]||0;
-  out.push({left:ax<-.4||b(14),right:ax>.4||b(15),jump:b(0)||b(1)||b(12),fire:b(2)||b(3)||b(5)||b(7)})}
+  out.push({left:ax<-.4||b(14),right:ax>.4||b(15),jump:b(0)||b(1)||b(12),fire:b(2)||b(3)||b(5)||b(7),menu:b(8)||b(9)})}
  return out}
 const none={left:false,right:false,jump:false,fire:false};
 const or=(...a)=>({left:a.some(x=>x.left),right:a.some(x=>x.right),jump:a.some(x=>x.jump),fire:a.some(x=>x.fire)});
@@ -718,6 +720,10 @@ function show(h,p,list,save){document.getElementById('oh').textContent=h;documen
  const sf=document.getElementById('saveForm');sf.hidden=!save;pendingSave=save||null;if(save){document.getElementById('saveMsg').textContent=save.kind==='race'?'Zet je tijd op het scorebord:':'Zet je score op het scorebord:';document.getElementById('saveBtn').disabled=false}
  btns.innerHTML='';list.forEach(([label,fn])=>{const b=document.createElement('button');b.textContent=label;b.addEventListener('click',()=>fn===title?title():go(fn));btns.appendChild(b)});
  document.getElementById('cardBoards').hidden=true;over.hidden=false;titleEl.hidden=true;openedAt=performance.now();for(const k in keys)keys[k]=false;(save?document.getElementById('nameIn'):btns.firstChild).focus()}
+// pauzemenu
+function pause(){if(state!=='play')return;state='pause';for(const k in keys)keys[k]=false;
+ show('Pauze',LEVELS[cur].name+' · score '+String(score).padStart(6,'0'),[['Verder spelen',()=>{}],[race?'Race opnieuw':'Level opnieuw',()=>{score=scoreAtStart;players=[];loadLevel(cur)}],['Startscherm',title]])}
+document.getElementById('menubtn').addEventListener('click',e=>{e.currentTarget.blur();pause()});
 // title screen
 let startLv=0,pendingSave=null;
 document.getElementById('saveForm').addEventListener('submit',async e=>{e.preventDefault();const n=document.getElementById('nameIn').value.trim();if(!n||!pendingSave)return;
@@ -746,6 +752,7 @@ function drawModes(){if(!sheet.naturalWidth)return;const fr=Math.floor(t*4)%4;
 const navBtns=()=>!cust.hidden?[...cthemes.children,document.getElementById('cgo'),document.getElementById('cback')]:titleEl.hidden?[...btns.children]:[...document.querySelectorAll('.mode'),...lvpick.querySelectorAll('button')];
 function nav(d){const bs=navBtns();if(!bs.length)return;const i=bs.indexOf(document.activeElement);bs[(Math.max(0,i)+d+bs.length)%bs.length].focus()}
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=true;
+ if((e.key==='Escape'||k==='p')&&!e.repeat){if(state==='play'){e.preventDefault();pause();return}if(state==='pause'&&performance.now()-openedAt>250){e.preventDefault();btns.firstChild.click();return}}
  if(state!=='play'&&performance.now()-openedAt<500&&(e.key===' '||e.key==='Enter')){e.preventDefault();return}
  if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(e.key)&&state==='play')e.preventDefault();
  if(state!=='play'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();nav(e.key==='ArrowRight'?1:-1)}});
@@ -757,7 +764,10 @@ const hold=(id,k)=>{const b=document.getElementById(id);
 hold('tl','tl');hold('tr','tr');hold('tj','tj');hold('tf','tf');
 let padPrev={};
 let openedAt=0;
-setInterval(()=>{const ps=readPads();if(state==='play'||performance.now()-openedAt<700){ps.forEach((p,i)=>padPrev[i]=p);return}
+setInterval(()=>{const ps=readPads();
+ if(state==='play'&&ps.some((p,i)=>p.menu&&!(padPrev[i]||{}).menu)){ps.forEach((p,i)=>padPrev[i]=p);pause();return}
+ if(state==='pause'&&performance.now()-openedAt>400&&ps.some((p,i)=>p.menu&&!(padPrev[i]||{}).menu)){ps.forEach((p,i)=>padPrev[i]=p);btns.firstChild.click();return}
+ if(state==='play'||performance.now()-openedAt<700){ps.forEach((p,i)=>padPrev[i]=p);return}
  ps.forEach((p,i)=>{const pr=padPrev[i]||{};
   if(p.right&&!pr.right)nav(1);if(p.left&&!pr.left)nav(-1);
   if((p.jump&&!pr.jump)||(p.fire&&!pr.fire)){const bs=navBtns();(bs.includes(document.activeElement)?document.activeElement:bs[0]).click()}
